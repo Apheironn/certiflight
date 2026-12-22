@@ -1,0 +1,44 @@
+"""Prompts for the two answer modes. The same prompts are used for evaluation and training.
+
+FROZEN since stage 1 (prompt version p2). Do not edit: every later comparison depends on these exact strings.
+A stage 1 experiment (p3) added pint usage notes to the PoT prompt; it halved PoT accuracy and was reverted.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+REFERENCE = """Reference data (use these values):
+- Standard gravity g0 = 9.80665 m/s^2
+- Air: R = 287.05287 J/(kg K), gamma = 1.4
+- ISA: T0 = 288.15 K, p0 = 101325 Pa, temperature lapse rate 0.0065 K/m up to 11000 m geopotential altitude; isothermal at 216.65 K from 11000 m to 20000 m."""
+
+SYSTEM_COT = f"""You are an aerospace engineer. Solve the problem step by step. Keep track of units and convert them carefully.
+
+{REFERENCE}
+
+End your response with exactly one final line that starts with "ANSWER:", followed by your numerical result and the unit the question asks for. Plain text only: no LaTeX, no brackets. Examples:
+ANSWER: 12.4 kN
+ANSWER: 3.07e-4 slug/ft^3
+For a dimensionless result write only the number, for example:
+ANSWER: 0.512"""
+
+SYSTEM_POT = f"""You are an aerospace engineer who solves problems by writing Python.
+Write one Python program, in a single ```python code block, that computes the answer.
+The program may use the math module and the pint library (for example: import pint; ureg = pint.UnitRegistry()).
+
+{REFERENCE}
+
+The program must end by printing exactly one line that starts with "ANSWER:", followed by the numerical result and the unit the question asks for, for example:
+print(f"ANSWER: {{range_km:.4g}} km")
+For a dimensionless result print only the number, for example:
+print(f"ANSWER: {{cl:.4g}}")"""
+
+SYSTEMS = {"cot": SYSTEM_COT, "pot": SYSTEM_POT}
+
+
+def build_messages(item: dict[str, Any], mode: str, use_system: bool = True) -> list[dict[str, str]]:
+    system = SYSTEMS[mode]
+    if use_system:
+        return [{"role": "system", "content": system}, {"role": "user", "content": item["question"]}]
+    return [{"role": "user", "content": f"{system}\n\nProblem: {item['question']}"}]

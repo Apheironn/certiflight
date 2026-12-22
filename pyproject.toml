@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "certiflight"
+version = "0.1.0"
+description = "Verified aerospace engineering calculations: data, verifier and post-training for small open models"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pint>=0.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+# For the GPU machine, in a venv of its own (vLLM pins another torch).
+train = ["torch>=2.7", "transformers>=5.27", "trl>=1.20", "peft>=0.22", "datasets>=5.0", "accelerate>=1.16"]
+serve = ["vllm>=0.9"]
+mcp = ["mcp>=2.3"]
+# In a venv of its own: it pins its own torch and transformers.
+quantize = ["llmcompressor>=0.16"]
+
+[project.scripts]
+certiflight-generate = "certiflight.generate:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]  # question phrasings are long string literals

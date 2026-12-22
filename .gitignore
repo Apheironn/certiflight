@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv*/
+venv/
+.pytest_cache/
+.ruff_cache/
+data/
+runs/
+checkpoints/
+outputs/
+wandb/
+*.safetensors
+.env
+.private/
+logs/
