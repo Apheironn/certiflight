@@ -1,6 +1,8 @@
 ---
 license: apache-2.0
 base_model: Qwen/Qwen3-1.7B
+datasets:
+- Apheironn/certiflight-v0
 language:
 - en
 pipeline_tag: text-generation
@@ -23,6 +25,7 @@ arithmetic itself, and ends with one line such as `ANSWER: 12.4 kN`.
 research model. On the problem types it was trained on, about one answer in four is wrong; on other types, nearly all are.
 
 Code, data generator, verifier and full reports: [github.com/Apheironn/certiflight](https://github.com/Apheironn/certiflight).
+Problems: [Apheironn/certiflight-v0](https://huggingface.co/datasets/Apheironn/certiflight-v0).
 
 ## Results
 
@@ -43,7 +46,7 @@ With canonical units the model reaches 81.7 %, with mixed units 65.7 %.
 Use the exact system prompt the model was trained with, and switch thinking mode off. With vLLM:
 
 ```bash
-vllm serve <this model> --served-model-name certiflight --max-model-len 4096 --generation-config vllm
+vllm serve Apheironn/Certiflight-1.7B --served-model-name certiflight --max-model-len 4096 --generation-config vllm
 ```
 
 ```python

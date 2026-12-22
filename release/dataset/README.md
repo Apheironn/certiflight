@@ -13,6 +13,344 @@ tags:
 - synthetic
 size_categories:
 - 10K<n<100K
+dataset_info:
+  features:
+  - name: id
+    dtype: string
+  - name: split
+    dtype: string
+  - name: template
+    dtype: string
+  - name: family
+    dtype: string
+  - name: difficulty
+    dtype: int64
+  - name: unit_mode
+    dtype: string
+  - name: phrasing
+    dtype: int64
+  - name: question
+    dtype: string
+  - name: given
+    struct:
+    - name: AR
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: CD0
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: CLmax
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: D
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: E
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: F
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: Isp
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: L
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: LD
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: M
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: P
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: S
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: T
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: V
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: alpha
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: b
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: bsfc
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: c
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: d
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: dT
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: do
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: dv
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: e
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: eta
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: h
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: hc
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: hz
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: m
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: m0
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: mf
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: mp
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: n
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: p
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: phi
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: r
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: rho
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: t
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+    - name: w
+      struct:
+      - name: value
+        dtype: float64
+      - name: unit
+        dtype: string
+      - name: text
+        dtype: string
+  - name: answer
+    struct:
+    - name: value
+      dtype: float64
+    - name: unit
+      dtype: string
+    - name: unit_display
+      dtype: string
+    - name: text
+      dtype: string
+    - name: rtol
+      dtype: float64
+  - name: tags
+    list: string
 configs:
 - config_name: default
   data_files:
@@ -30,7 +368,8 @@ configs:
 
 22,500 short engineering problems in English, each with one numerical answer, a unit and a tolerance, so that a program
 can grade a model's reply. The problems are generated from 29 templates. Code, generator and verifier:
-[github.com/Apheironn/certiflight](https://github.com/Apheironn/certiflight).
+[github.com/Apheironn/certiflight](https://github.com/Apheironn/certiflight). Model trained on it:
+[Apheironn/Certiflight-1.7B](https://huggingface.co/Apheironn/Certiflight-1.7B).
 
 | Split | Problems | Templates | With mixed units |
 |---|---|---|---|
@@ -53,7 +392,7 @@ can grade a model's reply. The problems are generated from 29 templates. Code, g
  "answer": {"value": 10.127973574529124, "unit": "ksi", "text": "10.13 ksi", "rtol": 0.01}}
 ```
 
-`given` holds the input values as structured data. `rtol` is the accepted relative error: 1 %, or 2 % for some problems
+`given` holds the input values as structured data; with `load_dataset`, inputs that a problem does not have are `None`. `rtol` is the accepted relative error: 1 %, or 2 % for some problems
 that go through the ISA model. Answers are computed from the numbers as shown in the question.
 
 ## Grading

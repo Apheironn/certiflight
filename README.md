@@ -16,6 +16,8 @@ The pipeline:
 4. **Evaluate** on held-out problem types the model never trained on, **quantise**, **serve**,
    and **release** with a model card that states the known limits.
 
+**Download:** [model](https://huggingface.co/Apheironn/Certiflight-1.7B) · [data set](https://huggingface.co/datasets/Apheironn/certiflight-v0)
+
 ## Result
 
 A 1.7B model trained on one 16 GB gaming GPU solves 74.8 % of new problems of the trained types, against 16.3 % before
@@ -131,8 +133,8 @@ environment (`.venv`) and vLLM in another (`.venv-vllm`). On an RTX 5080, SFT to
 ## Serve, and use from an MCP client
 
 ```bash
-bash scripts/serve.sh                       # vLLM with the final model on 127.0.0.1:8000
-python -m certiflight.mcp_server            # normally started by the MCP client; pip install -e '.[mcp]'
+bash scripts/serve.sh Apheironn/Certiflight-1.7B    # vLLM with the final model on 127.0.0.1:8000
+python -m certiflight.mcp_server                    # normally started by the MCP client; pip install -e '.[mcp]'
 ```
 
 Entry for an MCP client on the same machine (on Windows with WSL2, use `wsl.exe` as the command and

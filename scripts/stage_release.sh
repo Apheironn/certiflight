@@ -8,6 +8,8 @@ out=outputs/release
 
 mkdir -p "$out/model" "$out/dataset"
 cp checkpoints/grpo-v1/merged/* release/model/* "$out/model/"
+# Training switched the key-value cache off; generation needs it.
+sed -i 's/"use_cache": false/"use_cache": true/' "$out/model/config.json"
 cp data/v0/{train,val,test_id,test_ood}.jsonl data/v0/manifest.json release/dataset/README.md LICENSE "$out/dataset/"
 
 python3 - "$out/dataset" <<'CHECK'
