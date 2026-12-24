@@ -21,6 +21,9 @@ Qwen3-1.7B, post-trained to solve short aerospace engineering calculations: ISA 
 performance, structures and rocket propulsion, with SI and imperial units. The model works step by step, does the
 arithmetic itself, and ends with one line such as `ANSWER: 12.4 kN`.
 
+This is version 1. [Certiflight-1.7B-code](https://huggingface.co/Apheironn/Certiflight-1.7B-code) (version 2) writes the calculation as a program and is far
+better on the generated problems, but worse on real exam questions.
+
 **Its answers are not verified and must not be used for design, certification, flight planning or operation.** It is a
 research model. On the problem types it was trained on, about one answer in four is wrong; on other types, nearly all are.
 
@@ -40,6 +43,9 @@ Accuracy in %, 1,000 problems per column, greedy, non-thinking mode. An answer i
 | Qwen3-8B-FP8 | 42.7 (39.5–45.8) | 11.2 (9.4–13.2) |
 
 With canonical units the model reaches 81.7 %, with mixed units 65.7 %.
+
+Measured later, with version 2: on 133 real exam questions (GATE) this model reaches 21.8 %, the untrained start model 20.5 % and Qwen3-8B 48.1 %. The
+training gave no measurable gain on real questions.
 
 ## Use
 
@@ -67,7 +73,7 @@ and reports how many agree.
 
 ## Known limits
 
-* **New combinations of known steps fail.** The model tends to apply the nearest procedure it was trained on and to
+* **New combinations of known steps often fail**: 34.3 % right on seven new pairs of formulas, 2 % on the three combinations among the held-out types. The model tends to apply the nearest procedure it was trained on and to
   drop what is new. In the answers read, it left out the load factor in a banked stall, the outside pressure in a cabin
   pressure problem, and the airspeed in a range problem.
 * **It can be unanimous and wrong.** When 8 of 8 samples agree, the answer is right in 88 % of cases on trained types

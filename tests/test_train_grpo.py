@@ -1,8 +1,10 @@
 """GRPO: the reward, the rollout client and a tiny CPU run against a fake vLLM server."""
 
+import argparse
 import json
 import random
 import threading
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -10,7 +12,7 @@ import pytest
 
 from certiflight.reward import score
 from certiflight.templates import TRAIN_TEMPLATES, instantiate
-from certiflight.train_grpo import PolicyServer, load_questions
+from certiflight.train_grpo import PolicyServer, blend, load_questions, mix, parse_mix
 
 
 def _items(n, split="train"):
@@ -48,6 +50,17 @@ def test_evaluation_splits_are_refused(tmp_path):
         load_questions(path)
     path.write_text("\n".join(json.dumps(it) for it in _items(5)))
     assert [it["id"] for it in load_questions(path, skip=1, limit=2)] == ["train-1", "train-2"]
+
+
+def test_mix():
+    single, composed = _items(30), _items(10, "train_comp")
+    items = mix(single, composed, 0.5, seed=0)
+    assert len(items) == 20 == len({it["id"] for it in items})
+    assert sum(it["split"] == "train_comp" for it in items) == 10
+    assert items == mix(single, composed, 0.5, seed=0) != mix(single, composed, 0.5, seed=1)
+    assert len(mix(single, composed, 0.25, seed=0)) == 40
+    with pytest.raises(SystemExit):
+        mix(single, composed, 1.0, seed=0)
 
 
 class FakeVLLM(BaseHTTPRequestHandler):
@@ -94,6 +107,19 @@ def _url(server):
     return f"http://127.0.0.1:{server.server_port}"
 
 
+def test_blend():
+    parts = [([{"id": f"{name}{i}"} for i in range(n)], share) for name, n, share in (("a", 100, 0.5), ("b", 30, 0.3), ("c", 40, 0.2))]
+    items = blend(parts, seed=0)
+    assert Counter(i["id"][0] for i in items) == {"a": 50, "b": 30, "c": 20}
+    assert len({i["id"] for i in items}) == 100 and items == blend(parts, seed=0)
+    with pytest.raises(SystemExit):
+        blend(parts[:2], seed=0)
+    assert parse_mix("d/v2/new.jsonl:4000=0.5") == (Path("d/v2/new.jsonl"), 4000, 0.5)
+    assert parse_mix("C:/x/new.jsonl=0.25") == (Path("C:/x/new.jsonl"), 0, 0.25)
+    with pytest.raises(argparse.ArgumentTypeError):
+        parse_mix("new.jsonl")
+
+
 def test_policy_server(fake_server, tmp_path):
     def save(path):
         Path(path).mkdir(parents=True)
@@ -116,13 +142,14 @@ def test_policy_server(fake_server, tmp_path):
         policy.generate([[1]], max_tokens=20, temperature=1.0, stop_token_ids=[2])
 
 
-def test_training_end_to_end(tiny_model, fake_server, tmp_path, monkeypatch):
+@pytest.mark.parametrize("composed", ["", "composed", "mix"])
+def test_training_end_to_end(tiny_model, fake_server, tmp_path, monkeypatch, composed):
     pytest.importorskip("trl")
     from certiflight import train_grpo
 
     # Random tokens are never correct; rewards that differ within a group are needed to get a gradient.
     real = train_grpo.score
-    monkeypatch.setattr(train_grpo, "score", lambda text, item: (float(len(text) % 2), real(text, item)[1]))
+    monkeypatch.setattr(train_grpo, "score", lambda text, item, mode: (float(len(text) % 2), real(text, item)[1]))
     data = tmp_path / "data"
     data.mkdir()
     (data / "train.jsonl").write_text("\n".join(json.dumps(it) for it in _items(12)))
@@ -131,6 +158,15 @@ def test_training_end_to_end(tiny_model, fake_server, tmp_path, monkeypatch):
     argv = ["--model", str(tiny_model), "--out", str(out), "--data", str(data), "--base-url", _url(fake_server),
             "--skip", "2", "--max-steps", "2", "--prompts-per-step", "2", "--group-size", "4", "--batch-size", "4",
             "--max-tokens", "16", "--lora-r", "4", "--lora-alpha", "8", "--eval-every", "2", "--eval-limit", "4"]
+    if composed == "composed":
+        (data / "train_comp.jsonl").write_text("\n".join(json.dumps(it) for it in _items(12, "train_comp")))
+        (data / "val_comp.jsonl").write_text("\n".join(json.dumps(it) for it in _items(4, "val_comp")))
+        argv += ["--composed", str(data)]
+    if composed == "mix":  # half of the questions lack an input
+        lost = [{**it, "question": "Incomplete: " + it["question"], "answer": {"value": None, "unit": "m", "unsolvable": True}} for it in _items(12, "train_missing")]
+        (data / "lost.jsonl").write_text("\n".join(json.dumps(it) for it in lost))
+        (data / "val_hard.jsonl").write_text("\n".join(json.dumps(it) for it in _items(4, "val_hard")))
+        argv += ["--mix", f"{data / 'lost.jsonl'}:2=0.5", "--check", str(data / "val_hard.jsonl")]
     train_grpo.main(argv)
 
     metrics = json.loads((out / "metrics.json").read_text())
@@ -140,7 +176,13 @@ def test_training_end_to_end(tiny_model, fake_server, tmp_path, monkeypatch):
     samples = [json.loads(line) for line in (out / "samples.jsonl").read_text().splitlines()]
     assert len(samples) == 2 * 2 * 4
     assert not {"train-0", "train-1"} & {s["id"] for s in samples}  # --skip
-    assert [json.loads(line)["step"] for line in (out / "val.jsonl").read_text().splitlines()] == [0, 2]
+    checks = [json.loads(line) for line in (out / "val.jsonl").read_text().splitlines()]
+    sets = {"": ["val"], "composed": ["val", "val_comp"], "mix": ["val_hard"]}[composed]
+    if composed == "mix":
+        assert {s["id"].rsplit("-", 1)[0] for s in samples} <= {"train", "train_missing"}
+        assert not {"train_missing-0", "train_missing-1"} & {s["id"] for s in samples}
+        assert all(c["refused_solvable"] == 0 for c in checks)
+    assert [(c["step"], c["set"]) for c in checks] == [(step, name) for step in (0, 2) for name in sets]
     assert (out / "merged" / "config.json").exists() and (out / "adapter" / "adapter_config.json").exists()
     # each step generated with its own adapter version
     used = [b["model"] for p, b in fake_server.requests if p == "/v1/completions"]

@@ -32,6 +32,9 @@ DISPLAY: dict[str, str] = {
     "lb/(hp*h)": "lb/(hp·h)",
     "Pa*s": "Pa·s",
     "dimensionless": "",
+    # version 2 topics
+    "m**3": "m³", "cm**2": "cm²", "mm**2": "mm²", "cm**4": "cm⁴", "m**2/s": "m²/s", "m/s**2": "m/s²", "km**3/s**2": "km³/s²",
+    "N*m": "N·m", "kN*m": "kN·m", "N*s/m": "N·s/m", "W/(m*K)": "W/(m·K)", "kW/m**2": "kW/m²",
 }
 
 

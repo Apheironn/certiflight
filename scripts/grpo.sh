@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One GRPO run: start vLLM on the start checkpoint, train against it, stop the server.
 #   bash scripts/grpo.sh START_CHECKPOINT OUT_DIR [train_grpo options]
-# VLLM_UTIL sets the share of GPU memory for the server; the trainer needs the rest.
+# VLLM_UTIL sets the share of GPU memory for the server; the trainer needs the rest. MAX_LEN is the longest prompt + answer.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -18,7 +18,7 @@ if curl -sf "localhost:$port/v1/models" > /dev/null; then
 fi
 
 PATH="$PWD/.venv-vllm/bin:$PATH" VLLM_ALLOW_RUNTIME_LORA_UPDATING=True setsid .venv-vllm/bin/vllm serve "$model" \
-  --port "$port" --max-model-len 2560 --generation-config vllm \
+  --port "$port" --max-model-len "${MAX_LEN:-2560}" --generation-config vllm \
   --gpu-memory-utilization "${VLLM_UTIL:-0.45}" --max-num-seqs 128 \
   --enable-lora --max-loras 1 --max-lora-rank 32 \
   > "logs/$name-vllm.log" 2>&1 &

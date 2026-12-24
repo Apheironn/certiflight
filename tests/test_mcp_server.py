@@ -5,11 +5,12 @@ import pytest
 pytest.importorskip("mcp")
 from mcp import Client  # noqa: E402
 
+from certiflight import mcp_server  # noqa: E402
 from certiflight.mcp_server import build_server, note  # noqa: E402
 
 
 def _complete(messages, n):
-    return [("So D = 5 kN.\n\nANSWER: 5 kN", "stop")] * n, 10
+    return [("Plan: D.\n```python\nprint('ANSWER: 5 kN')\n```", "stop")] * n, 10
 
 
 def _call(tool, arguments):
@@ -37,4 +38,12 @@ def test_check_over_mcp(answer, verdict):
 
 def test_note_never_promises_correctness():
     assert "not proof" in note(8, 8)
+    assert "88 %" in note(8, 8, "cot") and "99 %" in note(8, 8)
     assert "unreliable" in note(7, 8)
+
+
+def test_refuses_to_run_programs_without_isolation(monkeypatch, capsys):
+    monkeypatch.setattr(mcp_server, "isolation", lambda: ["network"])
+    with pytest.raises(SystemExit):
+        mcp_server.main([])
+    assert "--weak-sandbox" in capsys.readouterr().err

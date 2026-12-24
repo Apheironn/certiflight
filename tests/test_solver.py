@@ -63,3 +63,20 @@ def test_solve_uses_the_frozen_prompt_and_returns_a_majority_solution():
 ])
 def test_check_answer(answer, samples, verdict):
     assert check_answer("What is the drag?", answer, _model(*samples), n=len(samples))["verdict"] == verdict
+
+
+def _program(body):
+    return f"Plan: divide.\n```python\n{body}\n```\nThis prints ANSWER: 1 kN"
+
+
+def test_code_mode_votes_on_what_the_programs_print():
+    right = _program('print(f"ANSWER: {g0 * 1000 / 1000:.6g} kN")')
+
+    def complete(messages, n):
+        complete.system = messages[0]["content"]
+        return [(t, "stop") for t in (right, right, _program("print(1 / 0)"), "ANSWER: 1 kN")], 10
+
+    out = solve("Weight of 1000 kg in kN?", complete, n=4, mode="code_si")
+    assert (out["answer"], out["votes"], out["samples"]) == ("9.80665 kN", 2, 4)  # text outside the program never counts
+    assert "```python" in out["solution"] and "python" in complete.system
+    assert check_answer("Weight?", "9.81 kN", lambda m, n: ([(right, "stop")] * 4, 1), n=4, mode="code_si")["verdict"] == "agrees"

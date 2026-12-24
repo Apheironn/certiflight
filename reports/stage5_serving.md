@@ -49,6 +49,8 @@ through `wsl.exe`. Neither tool has a reference, so each result carries a note o
 
 ## What agreement is worth
 
+(Version 1. For the version 2 model see `v2_stage6_release.md`.)
+
 Majority of 8 samples with the served model. Right answers out of all questions with that many votes:
 
 | Votes for the majority answer | val (500) | test_id (1,000) | test_ood (first 400) |

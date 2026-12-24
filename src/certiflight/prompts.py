@@ -1,6 +1,6 @@
 """Prompts for the two answer modes. The same prompts are used for evaluation and training.
 
-FROZEN since stage 1 (prompt version p2). Do not edit: every later comparison depends on these exact strings.
+"cot" and "pot" are FROZEN since stage 1 (prompt version p2). Do not edit: every later comparison depends on these exact strings.
 A stage 1 experiment (p3) added pint usage notes to the PoT prompt; it halved PoT accuracy and was reverted.
 """
 
@@ -34,7 +34,26 @@ print(f"ANSWER: {{range_km:.4g}} km")
 For a dimensionless result print only the number, for example:
 print(f"ANSWER: {{cl:.4g}}")"""
 
-SYSTEMS = {"cot": SYSTEM_COT, "pot": SYSTEM_POT}
+# Code mode (version 2 of the project), prompt version p4: FROZEN, chosen on val and val_comp (docs/PLAN_V2.md).
+SYSTEM_CODE_SI = f"""You are an aerospace engineer who solves problems by writing Python.
+First write a short plan: what is given, which formulas follow each other, and the unit of the answer. Then write one Python program, in a single ```python code block, that computes the answer. Convert every input to SI units first, compute with plain numbers, and convert the result to the unit the question asks for at the end.
+
+{REFERENCE}
+
+The program already defines g0, R, gamma, T0 and p0 with the values above and all functions of the math module (sqrt, log, exp, tan, pi, ...). It must end by printing exactly one line that starts with "ANSWER:", followed by the result and its unit. For a dimensionless result print only the number.
+
+Example. Question: A 1200 lb trolley moves at 90 kt. What braking force stops it within 400 ft? Give the force in kN.
+Plan: kinetic energy equals braking force times distance, so F = m V^2 / (2 s).
+```python
+m = 1200 * 0.45359237  # kg
+V = 90 * 1852 / 3600  # m/s
+s = 400 * 0.3048  # m
+F = m * V**2 / (2 * s)  # N
+print(f"ANSWER: {{F / 1000:.6g}} kN")
+```"""
+
+SYSTEMS = {"cot": SYSTEM_COT, "pot": SYSTEM_POT, "code_si": SYSTEM_CODE_SI}
+CODE_MODES = ("pot", "code_si")
 
 
 def build_messages(item: dict[str, Any], mode: str, use_system: bool = True) -> list[dict[str, str]]:

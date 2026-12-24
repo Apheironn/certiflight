@@ -13,6 +13,9 @@ Stage B (teacher thinking, hard questions only), then build the dataset from bot
 The dataset is in chat format (system + user + assistant) with the frozen CoT system prompt, so the student
 is trained on exactly the prompt it is evaluated with. Thinking blocks are removed and each solution ends at
 its ANSWER line.
+
+Code mode (version 2): `certiflight.translate` turns the text solutions into programs, then
+    python -m certiflight.distill build runs/*translated --mode code_si --data data/v0 data/v1 data/real --out data/distill/code-v1
 """
 
 from __future__ import annotations
@@ -27,10 +30,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from .prompts import SYSTEM_COT
+from .prompts import SYSTEMS
 from .sandbox import strip_thinking
 
-FORBIDDEN_SPLITS = ("val", "test_id", "test_ood")
+FORBIDDEN_SPLITS = ("val", "test_id", "test_ood", "val_comp", "test_comp_new", "test_comp_deep", "gate",
+                    "val_new", "val_hard", "val_missing", "test_new", "test_new_chain", "test_missing")
+MAX_PROGRAM_ERROR = 0.005  # a program does not round on the way, so a larger error is a wrong constant or a coarse print
 _ANSWER_LINE = re.compile(r"^[ \t>*_#-]*ANSWER[ \t*_]*[:=].*$", re.IGNORECASE | re.MULTILINE)
 
 
@@ -42,18 +47,18 @@ def _qhash(question: str) -> str:
     return hashlib.sha1(_norm(question).encode()).hexdigest()
 
 
-def load_run(run_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def load_run(run_dir: Path, mode: str = "cot") -> tuple[dict[str, Any], list[dict[str, Any]]]:
     cfg = json.loads((run_dir / "config.json").read_text())
     if cfg["split"] in FORBIDDEN_SPLITS:
         raise SystemExit(f"{run_dir}: split {cfg['split']!r} is an evaluation split; never distil from it")
-    if cfg["mode"] != "cot":
-        raise SystemExit(f"{run_dir}: mode {cfg['mode']!r}; the student is trained in CoT mode")
+    if cfg["mode"] != mode:
+        raise SystemExit(f"{run_dir}: mode {cfg['mode']!r}, expected {mode!r}")
     path = run_dir / "results.jsonl"
     if not path.exists() and (run_dir / "results.partial.jsonl").exists():
         # A run that is still going, or was stopped: use the items finished so far.
         path = run_dir / "results.partial.jsonl"
     records = []
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         try:
             records.append(json.loads(line))
         except json.JSONDecodeError:  # the last line of a write that was cut off
@@ -72,6 +77,14 @@ def clean_solution(text: str) -> str | None:
     return body[: matches[-1].end()].strip()
 
 
+def clean_program(text: str) -> str | None:
+    """The plan and its one code block, without anything after the block."""
+    body = strip_thinking(text).strip()
+    if body.count("```") != 2 or body.count("```python") != 1:
+        return None
+    return body[: body.rindex("```") + 3]
+
+
 def usable(sample: dict[str, Any]) -> bool:
     v = sample["verify"]
     return bool(
@@ -79,32 +92,40 @@ def usable(sample: dict[str, Any]) -> bool:
     )
 
 
-def evaluation_question_hashes(data_dir: Path) -> set[str]:
+def usable_program(sample: dict[str, Any]) -> bool:
+    """Right, precise, and computed from the inputs (checked by `certiflight.translate`)."""
+    return (usable(sample) and (sample["verify"].get("rel_error") or 0.0) <= MAX_PROGRAM_ERROR
+            and sample.get("unused_inputs") == [])
+
+
+def evaluation_question_hashes(*data_dirs: Path) -> set[str]:
     hashes: set[str] = set()
-    for split in FORBIDDEN_SPLITS:
-        path = data_dir / f"{split}.jsonl"
+    for path in [d / f"{split}.jsonl" for d in data_dirs for split in FORBIDDEN_SPLITS]:
         if path.exists():
-            hashes |= {_qhash(json.loads(line)["question"]) for line in path.read_text().splitlines() if line.strip()}
+            lines = path.read_text(encoding="utf-8").splitlines()
+            hashes |= {_qhash(json.loads(line)["question"]) for line in lines if line.strip()}
     return hashes
 
 
 def build(
     run_dirs: list[Path],
-    data_dir: Path,
+    data_dir: Path | list[Path],
     out: Path,
     per_question: int = 2,
     val_frac: float = 0.03,
     seed: int = 0,
     max_chars: int = 6000,
+    mode: str = "cot",
 ) -> dict[str, Any]:
-    eval_hashes = evaluation_question_hashes(data_dir)
+    eval_hashes = evaluation_question_hashes(*([data_dir] if isinstance(data_dir, Path) else data_dir))
+    accept, clean = (usable, clean_solution) if mode == "cot" else (usable_program, clean_program)
     by_id: dict[str, dict[str, Any]] = {}
     candidates: dict[str, dict[str, str]] = defaultdict(dict)  # id -> normalized text -> (text, source)
     sources: dict[str, dict[str, str]] = defaultdict(dict)
     seen_questions: set[str] = set()
 
     for run_dir in run_dirs:
-        cfg, records = load_run(run_dir)
+        cfg, records = load_run(run_dir, mode)
         source = cfg.get("tag") or run_dir.name
         for r in records:
             if _qhash(r["question"]) in eval_hashes:
@@ -112,9 +133,9 @@ def build(
             seen_questions.add(r["id"])
             by_id[r["id"]] = r
             for s in r["samples"]:
-                if not usable(s):
+                if not accept(s):
                     continue
-                sol = clean_solution(s["text"])
+                sol = clean(s["text"])
                 if sol is None or len(sol) > max_chars:
                     continue
                 key = _norm(sol)
@@ -139,7 +160,7 @@ def build(
                     "unit_mode": r["unit_mode"],
                     "source": sources[qid][key],
                     "messages": [
-                        {"role": "system", "content": SYSTEM_COT},
+                        {"role": "system", "content": SYSTEMS[mode]},
                         {"role": "user", "content": r["question"]},
                         {"role": "assistant", "content": candidates[qid][key]},
                     ],
@@ -169,7 +190,8 @@ def build(
                 "coverage": per_template_solved[t] / per_template_seen[t]}
             for t in sorted(per_template_seen)
         },
-        "settings": {"per_question": per_question, "val_frac": val_frac, "seed": seed, "max_chars": max_chars},
+        "settings": {"per_question": per_question, "val_frac": val_frac, "seed": seed, "max_chars": max_chars,
+                     "mode": mode},
     }
     (out / "stats.json").write_text(json.dumps(stats, indent=2) + "\n")
     return stats
@@ -200,7 +222,8 @@ def main(argv: list[str] | None = None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="build the SFT dataset from teacher runs")
     b.add_argument("runs", nargs="+", type=Path)
-    b.add_argument("--data", type=Path, default=Path("data/v0"))
+    b.add_argument("--data", nargs="+", type=Path, default=[Path("data/v0")], help="folders whose test questions are blocked")
+    b.add_argument("--mode", choices=("cot", "code_si"), default="cot")
     b.add_argument("--out", type=Path, default=Path("data/distill/v1"))
     b.add_argument("--per-question", type=int, default=2, help="max distinct verified solutions per question")
     b.add_argument("--val-frac", type=float, default=0.03)
@@ -213,7 +236,8 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
 
     if args.cmd == "build":
-        s = build(args.runs, args.data, args.out, args.per_question, args.val_frac, args.seed, args.max_chars)
+        s = build(args.runs, args.data, args.out, args.per_question, args.val_frac, args.seed, args.max_chars,
+                  args.mode)
         print(f"questions {s['questions_seen']}, with a verified solution {s['questions_with_verified_solution']} "
               f"({100 * s['coverage']:.1f} %), examples {s['examples']} -> {args.out}", file=sys.stderr)
         print("coverage by template (lowest first):", file=sys.stderr)

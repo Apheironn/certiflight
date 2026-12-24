@@ -27,7 +27,7 @@ END_OF_TURN = "<|im_end|>"
 
 def read_jsonl(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return rows[:limit] if limit else rows
+    return rows if limit is None else rows[:limit]
 
 
 def end_token(tokenizer: Any) -> str:

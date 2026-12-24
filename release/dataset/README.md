@@ -369,7 +369,8 @@ configs:
 22,500 short engineering problems in English, each with one numerical answer, a unit and a tolerance, so that a program
 can grade a model's reply. The problems are generated from 29 templates. Code, generator and verifier:
 [github.com/Apheironn/certiflight](https://github.com/Apheironn/certiflight). Model trained on it:
-[Apheironn/Certiflight-1.7B](https://huggingface.co/Apheironn/Certiflight-1.7B).
+[Apheironn/Certiflight-1.7B](https://huggingface.co/Apheironn/Certiflight-1.7B). Problems that join several of these formulas:
+[Apheironn/certiflight-composed](https://huggingface.co/datasets/Apheironn/certiflight-composed).
 
 | Split | Problems | Templates | With mixed units |
 |---|---|---|---|
@@ -414,6 +415,7 @@ Accuracy in %, chain of thought, greedy, non-thinking mode, all 1,000 problems p
 | Qwen3-4B | 45.0 | 7.2 |
 | Qwen3-8B-FP8 | 42.7 | 11.2 |
 | Certiflight-1.7B (trained on `train`) | 74.8 | 6.3 |
+| Certiflight-1.7B-code (also trained on combined problems, writes a program) | 98.1 | 34.3 |
 
 ## Limits
 

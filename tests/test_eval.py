@@ -15,6 +15,7 @@ from certiflight.templates import TRAIN_TEMPLATES, instantiate
 from certiflight.units import fmt_sig
 
 FROZEN_PROMPT_DIGEST = "a9bcb420a20fc682"  # prompt version p2
+FROZEN_CODE_PROMPT_DIGEST = "fa0dfcca4dd08f9b"  # prompt version p4
 
 
 def _items(n=12):
@@ -120,7 +121,7 @@ class _FakeOpenAI(BaseHTTPRequestHandler):
 def test_cli_end_to_end(tmp_path):
     data = tmp_path / "data"
     build(data, seed=3, sizes={"train": 30, "val": 10, "test_id": 30, "test_ood": 8}, mixed_prob=0.5)
-    items = [json.loads(line) for line in (data / "test_id.jsonl").read_text().splitlines()]
+    items = [json.loads(line) for line in (data / "test_id.jsonl").read_text(encoding="utf-8").splitlines()]
     _FakeOpenAI.answers = {it["question"]: _answer_line(it) for it in items}
     server = HTTPServer(("127.0.0.1", 0), _FakeOpenAI)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -130,10 +131,10 @@ def test_cli_end_to_end(tmp_path):
     finally:
         server.shutdown()
     (run_dir,) = (tmp_path / "runs").iterdir()
-    summary = json.loads((run_dir / "summary.json").read_text())
+    summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     assert summary["acc_first_sample"]["acc"] == 1.0 and summary["n_items"] == 20
-    assert json.loads((run_dir / "config.json").read_text())["data_sha256"]
-    assert "Accuracy: 100.0 %" in (run_dir / "summary.md").read_text()
+    assert json.loads((run_dir / "config.json").read_text(encoding="utf-8"))["data_sha256"]
+    assert "Accuracy: 100.0 %" in (run_dir / "summary.md").read_text(encoding="utf-8")
     assert "model-1b" in table([run_dir])
 
 
@@ -162,11 +163,13 @@ def test_regrade_rewrites_summary(tmp_path):
 def test_frozen_prompts_unchanged():
     import hashlib
 
-    from certiflight.prompts import SYSTEM_COT, SYSTEM_POT
+    from certiflight.prompts import SYSTEM_CODE_SI, SYSTEM_COT, SYSTEM_POT
 
     # If this fails, a frozen prompt was edited. Restore it; prompts are frozen since stage 1 (p2).
     digest = hashlib.sha256((SYSTEM_COT + "\0" + SYSTEM_POT).encode()).hexdigest()[:16]
     assert digest == FROZEN_PROMPT_DIGEST, digest
+    digest = hashlib.sha256(SYSTEM_CODE_SI.encode()).hexdigest()[:16]
+    assert digest == FROZEN_CODE_PROMPT_DIGEST, digest
 
 
 def test_pint_snippets_run_in_sandbox():
@@ -266,7 +269,7 @@ class _FlakyOpenAI(_FakeOpenAI):
 def test_cli_resume_retries_failures_and_continues_partial_runs(tmp_path):
     data = tmp_path / "data"
     build(data, seed=4, sizes={"train": 30, "val": 10, "test_id": 30, "test_ood": 8}, mixed_prob=0.5)
-    items = [json.loads(line) for line in (data / "test_id.jsonl").read_text().splitlines()][:20]
+    items = [json.loads(line) for line in (data / "test_id.jsonl").read_text(encoding="utf-8").splitlines()][:20]
     _FlakyOpenAI.answers = {it["question"]: _answer_line(it) for it in items}
     _FlakyOpenAI.reject = {it["question"] for it in items[:4]}
     _FlakyOpenAI.seen = []
@@ -277,7 +280,7 @@ def test_cli_resume_retries_failures_and_continues_partial_runs(tmp_path):
         main(["--model", "fake/m", "--data", str(data), "--limit", "20", "--no-think", "--concurrency", "4",
               "--base-url", url, "--out", str(tmp_path / "runs"), "--tag", "flaky"])
         (run_dir,) = (tmp_path / "runs").iterdir()
-        summary = json.loads((run_dir / "summary.json").read_text())
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
         assert summary["acc_first_sample"]["acc"] == 0.8 and summary["stats"]["failed_items"] == 4
         assert summary["failure_reasons"]["request_error"] == 0.2
         assert not (run_dir / "results.partial.jsonl").exists()
@@ -286,19 +289,19 @@ def test_cli_resume_retries_failures_and_continues_partial_runs(tmp_path):
         _FlakyOpenAI.reject, _FlakyOpenAI.seen = set(), []
         main(["--resume", str(run_dir), "--base-url", url])
         assert sorted(_FlakyOpenAI.seen) == sorted(it["question"] for it in items[:4])
-        summary = json.loads((run_dir / "summary.json").read_text())
+        summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
         assert summary["acc_first_sample"]["acc"] == 1.0 and summary["n_items"] == 20
-        ids = [json.loads(line)["id"] for line in (run_dir / "results.jsonl").read_text().splitlines()]
+        ids = [json.loads(line)["id"] for line in (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()]
         assert ids == [it["id"] for it in items]
 
         # a run stopped half way has only results.partial.jsonl (last line possibly cut off)
-        lines = (run_dir / "results.jsonl").read_text().splitlines()
+        lines = (run_dir / "results.jsonl").read_text(encoding="utf-8").splitlines()
         (run_dir / "results.jsonl").unlink()
         (run_dir / "results.partial.jsonl").write_text("\n".join(lines[:5]) + "\n" + lines[5][:40])
         _FlakyOpenAI.seen = []
         main(["--resume", str(run_dir), "--base-url", url])
         assert len(_FlakyOpenAI.seen) == 15
-        assert json.loads((run_dir / "summary.json").read_text())["acc_first_sample"]["acc"] == 1.0
-        assert json.loads((run_dir / "config.json").read_text())["tag"] == "flaky"
+        assert json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))["acc_first_sample"]["acc"] == 1.0
+        assert json.loads((run_dir / "config.json").read_text(encoding="utf-8"))["tag"] == "flaky"
     finally:
         server.shutdown()

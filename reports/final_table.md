@@ -4,6 +4,10 @@
 at most 1,536 tokens, vLLM bf16 (8B: FP8). Runs: `runs/*_p2-full`. No request failed.
 **This table replaces the 200-item tables of stages 1–4 wherever they differ.**
 
+> Correction, 22 December 2026: measured again with 4,096 tokens, *GRPO only* reaches 4.3 % on `test_ood`, not 2.3 % (22 % of its
+> answers were cut off here). The other student numbers change by at most 0.4 points. The statement below that students cannot
+> combine skills holds for these three composition types only; see `v2_stage1_baselines.md`.
+
 | Model | test_id (95 % CI) | Canonical | Mixed | test_ood (95 % CI) | Composition | Novel formula | Tokens (id) | Cut off (id / ood) % |
 |---|---|---|---|---|---|---|---|---|
 | Qwen3-1.7B base | 16.3 (14.1–18.5) | 21.0 | 10.2 | 0.8 (0.3–1.4) | 1.1 | 0.0 | 665 | 14.3 / 15.9 |

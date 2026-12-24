@@ -36,7 +36,7 @@ from typing import Any
 
 from . import __version__
 from .metrics import compute_summary
-from .prompts import build_messages
+from .prompts import CODE_MODES, SYSTEMS, build_messages
 from .sandbox import extract_code, run_code, strip_thinking
 from .verify import check
 
@@ -99,12 +99,14 @@ def make_openai_client(
 def grade_sample(text: str, finish_reason: str, item: dict[str, Any], mode: str, exec_timeout: float) -> dict[str, Any]:
     sample: dict[str, Any] = {"text": text, "finish_reason": finish_reason}
     graded_text = strip_thinking(text)
-    if mode == "pot":
+    if mode in CODE_MODES:
         code = extract_code(text)
         if code is None:
-            sample["exec"] = None  # fall back to an ANSWER line in the text, if any
+            sample["exec"] = None
+            if mode != "pot":  # pot (p2) falls back to an ANSWER line in the text; code_si needs a program
+                graded_text = ""
         else:
-            res = run_code(code, timeout=exec_timeout)
+            res = run_code(code, timeout=exec_timeout, mode=mode)
             sample["exec"] = res.to_dict()
             graded_text = res.stdout
     sample["verify"] = check(graded_text, item).to_dict()
@@ -317,7 +319,7 @@ def _write_outputs(run_dir: Path, config: dict[str, Any], records: list[dict[str
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model")
-    ap.add_argument("--mode", choices=["cot", "pot"], default="cot")
+    ap.add_argument("--mode", choices=list(SYSTEMS), default="cot")
     ap.add_argument("--split", default="test_id")
     ap.add_argument("--data", type=Path, default=Path("data/v0"))
     ap.add_argument("--limit", type=int, default=None, help="evaluate only the first N items")

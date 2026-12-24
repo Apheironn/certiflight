@@ -9,32 +9,44 @@ training signal.
 The pipeline:
 
 1. **Generate** parameterised engineering problems (atmosphere, aerodynamics, flight performance,
-   structures, propulsion) with mixed SI/imperial units and an exact reference answer.
+   structures, propulsion), single and combined, with mixed SI/imperial units and an exact reference answer.
 2. **Verify** a model's answer automatically: parse the value and unit, convert, compare with a tolerance.
 3. **Post-train** a small open model (Qwen3-1.7B) with distillation (SFT) and then GRPO, using the verifier as the reward
    (reinforcement learning with verifiable rewards, RLVR).
-4. **Evaluate** on held-out problem types the model never trained on, **quantise**, **serve**,
+4. **Evaluate** on problem types and combinations the model never trained on and on real exam questions, **quantise**, **serve**,
    and **release** with a model card that states the known limits.
 
-**Download:** [model](https://huggingface.co/Apheironn/Certiflight-1.7B) · [data set](https://huggingface.co/datasets/Apheironn/certiflight-v0)
+**Download:** version 2 [model](https://huggingface.co/Apheironn/Certiflight-1.7B-code) and
+[combined problems](https://huggingface.co/datasets/Apheironn/certiflight-composed) · version 1
+[model](https://huggingface.co/Apheironn/Certiflight-1.7B) and [data set](https://huggingface.co/datasets/Apheironn/certiflight-v0)
 
 ## Result
 
-A 1.7B model trained on one 16 GB gaming GPU solves 74.8 % of new problems of the trained types, against 16.3 % before
-training and 45.0 % for the untrained 4B model. It does **not** learn to combine skills: on held-out problem types it
-stays at 6.3 %, below the untrained 8B model.
+A 1.7B model trained on one 16 GB gaming GPU solves 98.1 % of new problems of the trained types, and 67 to 85 % of problems that combine the
+trained formulas in ways it has never seen, about three times as many as the untrained 8B model. On **real exam questions it did not improve**: it is worse there
+than version 1.
 
-| Model | Trained problem types (`test_id`) | Held-out types (`test_ood`) |
-|---|---|---|
-| Qwen3-1.7B, untrained | 16.3 % | 0.8 % |
-| + distillation | 55.9 % | 1.7 % |
-| + GRPO, no distillation | 64.2 % | 2.3 % |
-| **+ distillation, then GRPO** | **74.8 %** | **6.3 %** |
-| Qwen3-4B, untrained | 45.0 % | 7.2 % |
-| Qwen3-8B-FP8, untrained (the teacher) | 42.7 % | 11.2 % |
+| 1,000 generated problems per row | Qwen3-1.7B, untrained | Version 1 (text) | **Version 2 (code)** | Qwen3-8B, untrained (code) |
+|---|---|---|---|---|
+| 25 trained types, new numbers | 16.3 % | 74.4 % | **98.1 %** | 54.1 % |
+| 7 pairs of formulas, never trained | 0.9 % | 34.3 % | **67.2 %** | 24.8 % |
+| Chains of 3 or 4 formulas, never trained | 0.3 % | 23.8 % | **84.6 %** | 25.8 % |
+| 4 held-out problem types | 0.7 % | 6.4 % | **34.3 %** | 20.0 % |
 
-1,000 problems per column, greedy, the model does all arithmetic itself. Confidence intervals and results per problem
-type: [reports/final_table.md](reports/final_table.md). The project in two pages: [docs/WRITEUP.md](docs/WRITEUP.md).
+| 133 real exam questions (GATE), mean of 8 answers | Accuracy |
+|---|---|
+| Qwen3-1.7B, untrained | 20.5 % |
+| Version 1 | 21.8 % |
+| **Version 2** | **15.0 %** |
+| Qwen3-4B / 8B, untrained | 38.8 / 48.1 % |
+
+* **Version 1** (text): distillation from Qwen3-8B, then GRPO. The model does the arithmetic itself.
+* **Version 2** (code): GRPO also on combined problems, and the model writes a short Python program that computes the answer.
+* A further model was taught 128 new problem types from the exam syllabus. It learned those and nothing else (18.2 % on the exam), and is not released:
+  [reports/v2_stage5_syllabus.md](reports/v2_stage5_syllabus.md).
+
+Greedy, at most 4,096 tokens; 8B on the combined problems: first 500. The project in a few pages, with what worked and what did not:
+[docs/WRITEUP.md](docs/WRITEUP.md).
 
 ## Why
 
@@ -56,6 +68,10 @@ every answer can be checked exactly, so improvements are measured instead of ass
 * Answers are computed from the numbers **as displayed** (after rounding), so they are exactly reachable.
 * Splits are deduplicated across each other. Test sets do not change when the train size changes.
 * `manifest.json` records the seed, generator version, per-template counts and a SHA-256 for each file.
+
+**Combined problems** (`python -m certiflight.compose --out data/v1`): 10,000 training problems from 14 pairs of formulas, 1,000 test problems
+from 7 other pairs, and 1,000 from chains of three or four. `python -m certiflight.dataset_v2` writes the 128 types and 26 chains of the syllabus experiment.
+The exam questions are not included, because the papers are not ours to redistribute; `certiflight.realset` documents the format and the grading.
 
 Example (`breguet_mach_range`, held out):
 
@@ -107,7 +123,8 @@ python -m certiflight.report runs/*                                             
 ```
 
 * `--mode cot`: the model does the arithmetic itself. `--mode pot`: the model writes a Python program
-  (with `pint`), which runs in a restricted subprocess, and its printed `ANSWER:` line is graded.
+  (with `pint`), which runs in a restricted subprocess, and its printed `ANSWER:` line is graded. `--mode code_si`: the same
+  with a plan first and plain numbers in SI units; version 2 uses this one. Give text runs `--max-tokens 4096`.
 * Each run writes `runs/<time>_<model>_<mode>_<split>/` with `config.json` (arguments, git commit,
   data hash), `results.jsonl` (every sample, graded), `summary.json` and `summary.md`
   (accuracy with 95 % bootstrap CIs by family, difficulty, unit mode, OOD kind and template;
@@ -126,14 +143,24 @@ python -m certiflight.train_sft --model Qwen/Qwen3-1.7B --data data/distill/v1 -
 bash scripts/grpo.sh checkpoints/sft-v1/merged checkpoints/grpo-v1 --max-steps 450 --eval-every 25
 ```
 
+Version 2, after `certiflight.translate` has turned verified text solutions into programs
+([reports/v2_stage4_code.md](reports/v2_stage4_code.md)):
+
+```bash
+python -m certiflight.distill build runs/code-translated-v1 --mode code_si --out data/distill/code-v1
+python -m certiflight.train_sft --data data/distill/code-v1 --out checkpoints/sft-code-v1
+MAX_LEN=2048 bash scripts/grpo.sh checkpoints/sft-code-v1/merged checkpoints/grpo-code-comp-v1 --mode code_si --composed data/v1 \
+  --max-tokens 1024 --max-steps 450
+```
+
 SFT is LoRA with the loss on the solution tokens only. GRPO uses the verifier as reward and samples from a separate
 vLLM server, which `scripts/grpo.sh` starts and stops. Training needs `pip install -e '.[train]'` in one virtual
-environment (`.venv`) and vLLM in another (`.venv-vllm`). On an RTX 5080, SFT took 36 minutes and GRPO about 6 hours.
+environment (`.venv`) and vLLM in another (`.venv-vllm`). On an RTX 5080, SFT took 36 minutes and GRPO 5 to 6 hours.
 
 ## Serve, and use from an MCP client
 
 ```bash
-bash scripts/serve.sh Apheironn/Certiflight-1.7B    # vLLM with the final model on 127.0.0.1:8000
+bash scripts/serve.sh Apheironn/Certiflight-1.7B-code    # vLLM with the final model on 127.0.0.1:8000
 python -m certiflight.mcp_server                    # normally started by the MCP client; pip install -e '.[mcp]'
 ```
 
@@ -147,12 +174,13 @@ Entry for an MCP client on the same machine (on Windows with WSL2, use `wsl.exe`
 * `solve(problem)` samples 8 solutions and returns the majority answer, how many samples agree, and one worked solution.
 * `check(problem, answer)` compares an answer with the model's own majority answer.
 
-Neither tool has a reference answer, so neither verifies anything. What agreement is worth, and the accuracy and speed
-of the quantised variants, is in [reports/stage5_serving.md](reports/stage5_serving.md).
+The server runs the programs the model writes, on Linux only and without network or access to your files (user namespaces and Landlock); without this
+protection it refuses to start. For the version 1 model use `--mode cot`. Neither tool has a reference answer, so neither verifies anything: what agreement is worth is in
+[reports/v2_stage6_release.md](reports/v2_stage6_release.md). Quantised variants were measured for version 1 only: [reports/stage5_serving.md](reports/stage5_serving.md).
 
 ## Reports
 
-The project went through five stages, each with a report written when it finished:
+Each stage has a report written when it finished. Version 1:
 
 1. [Baselines](reports/stage1_baseline.md) and [environment](reports/stage1_environment.md)
 2. [Verifier-filtered distillation](reports/stage2_distillation.md)
@@ -160,10 +188,18 @@ The project went through five stages, each with a report written when it finishe
 4. [Four-way comparison](reports/stage4_rl.md) on 200 problems, replaced by the [final table](reports/final_table.md) on 1,000
 5. [Quantisation and serving](reports/stage5_serving.md)
 
+Version 2 (the model called V3b in these reports is the released one):
+
+1. [Real exam questions, combined problems, code: the starting point](reports/v2_stage1_baselines.md)
+2. [Training on combined problems](reports/v2_stage2_composed.md) (V3a)
+3. [Trial](reports/v2_stage3_code_trial.md) and [full run](reports/v2_stage4_code.md) with code answers (V3b)
+4. [Teaching the exam syllabus](reports/v2_stage5_syllabus.md) (V5), which failed
+5. [The released model](reports/v2_stage6_release.md): exam result and what agreement is worth
+
 ## How it was made
 
-Everything ran on one PC with an RTX 5080 (16 GB): about 13 GPU hours for the final model, teacher included, and 7 more
-for the GRPO-only comparison, plus the evaluations. The code, the experiment runs and the reports were made with the help
+Everything ran on one PC with an RTX 5080 (16 GB): about 13 GPU hours for version 1, teacher included, and about 14 for version 2 with its
+intermediate text model, plus comparisons and evaluations. The code, the experiment runs and the reports were made with the help
 of [Claude Code](https://claude.com/claude-code). This repository starts from the finished version; the
 development history is not included.
 

@@ -6,9 +6,12 @@ The model must end its response with a line such as
 
 Only the last ANSWER line counts. The value is parsed together with its unit,
 converted to the requested unit with pint, and accepted if the relative error is
-within the item's tolerance. A physically correct answer in a different but
+within the item's tolerance (or inside one of its `ranges`, for exam questions). A physically correct answer in a different but
 compatible unit is accepted (``correct``) and flagged (``unit_as_requested``),
 so the reward function can decide how strict to be.
+
+Items with ``answer["unsolvable"]`` lack an input: there the right answer is "ANSWER: not enough information". On any other
+item such a refusal is wrong (reason ``refused``).
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from .units import Q_, ureg
 # line, so "### Final Answer:" followed by "ANSWER: 5 km" on the next line is read correctly.
 _ANSWER_RE = re.compile(r"^[ \t>*_#-]*ANSWER[ \t*_]*[:=][ \t*_]*(\S.*)$", re.IGNORECASE | re.MULTILINE)
 _PLACEHOLDER_RE = re.compile(r"<\s*(?:unit|number|value|answer|result)[^>]*>|^\s*<[^>]*>\s*$", re.IGNORECASE)
+_REFUSAL_RE = re.compile(r"^\W*(?:not enough (?:information|data)|insufficient (?:information|data)|cannot be (?:determined|solved|computed))", re.IGNORECASE)
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 _NUMBER_RE = re.compile(
     r"""^\s*
@@ -51,7 +55,7 @@ _UNIT_ALIASES = {
 @dataclass
 class VerifyResult:
     correct: bool
-    reason: str  # ok | no_answer | placeholder | bad_number | bad_unit | dim_mismatch | wrong_value
+    reason: str  # ok | no_answer | placeholder | bad_number | bad_unit | dim_mismatch | wrong_value | refused | not_refused
     value: float | None = None  # parsed value converted to the requested unit
     raw: str | None = None
     unit_given: str | None = None
@@ -114,7 +118,20 @@ def _parse_unit(u: str):
         return None
 
 
+def _in_ranges(value: float, ranges: list[list[float]], decimals: int | None) -> bool:
+    """Exam grading: accepted ranges from the official key, applied to the value as given or rounded as the exam asks."""
+    candidates = [value] if decimals is None else [value, round(value, decimals)]
+    return any(lo - 1e-9 * abs(lo) <= v <= hi + 1e-9 * abs(hi) for v in candidates for lo, hi in ranges)
+
+
 def check(response: str, item: dict[str, Any], assume_requested_unit: bool = True) -> VerifyResult:
+    if item["answer"].get("unsolvable"):
+        raw = extract_answer(response)
+        if raw is None:
+            return VerifyResult(False, "no_answer")
+        refused = _REFUSAL_RE.match(raw) is not None
+        return VerifyResult(refused, "ok" if refused else "not_refused", raw=raw, unit_as_requested=refused)
+
     target_unit = item["answer"]["unit"]
     target = float(item["answer"]["value"])
     rtol = float(item["answer"].get("rtol", 0.01))
@@ -125,6 +142,8 @@ def check(response: str, item: dict[str, Any], assume_requested_unit: bool = Tru
         return VerifyResult(False, "no_answer")
     if _PLACEHOLDER_RE.search(raw):  # copied the format template, e.g. "ANSWER: 2.08 <unit>"
         return VerifyResult(False, "placeholder", raw=raw)
+    if _REFUSAL_RE.match(raw):
+        return VerifyResult(False, "refused", raw=raw)
     parsed = parse_number(_clean(raw))
     if parsed is None:
         return VerifyResult(False, "bad_number", raw=raw)
@@ -146,9 +165,10 @@ def check(response: str, item: dict[str, Any], assume_requested_unit: bool = Tru
     if given_q.dimensionality != target_q.dimensionality:
         return VerifyResult(False, "dim_mismatch", raw=raw, unit_given=unit_str)
     converted = given_q.to(target_unit).magnitude
-    rel = abs(converted - target) / abs(target)
+    rel = abs(converted - target) / abs(target) if target else abs(converted)
     as_requested = math.isclose(Q_(1.0, units).to(target_unit).magnitude, 1.0, rel_tol=1e-9)
-    ok = rel <= rtol
+    ranges = item["answer"].get("ranges")
+    ok = _in_ranges(converted, ranges, item["answer"].get("decimals")) if ranges else rel <= rtol
     return VerifyResult(
         correct=ok,
         reason="ok" if ok else "wrong_value",
