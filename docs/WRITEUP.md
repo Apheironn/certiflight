@@ -65,6 +65,19 @@ When a right formula also gives a right number, training gets a clearer signal: 
 measured both ways scored 4 to 9 points lower when it wrote code for these questions. No training here gave a measurable gain on them. Most of these
 questions need formulas outside the 25 trained types; the larger models know them, the small one does not.
 
+**But missing formulas are not the whole reason.** On the 11 exam questions whose formula was trained, version 2 has 39.8 %, not 98. So, after the release, I asked the 25 trained
+calculations in other forms, 500 problems each:
+
+| | Version 2 | Qwen3-8B, untrained, code |
+|---|---|---|
+| Phrased as in training | **98.4 %** | 53.4 % |
+| With irrelevant values | **91.8 %** | 50.4 % |
+| Reworded | **76.4 %** | 50.4 % |
+| Reversed: result given, an input asked | **62.4 %** | 48.2 % |
+
+By a rule written before the runs, the model is tied to our wording and to our direction of asking. It learned real skill, since it stays ahead of the 8B model in every form, but the
+98 % describes our questions and not the calculations as such. The training set had three wordings per type and never asked in reverse. I should have tested this before the release.
+
 **So I tried to teach the missing formulas**, with worked solutions for 128 new problem types from the exam syllabus, followed by GRPO. The model learned them (98.6 %
 with new numbers) and nothing else: 18.2 % on the exam, 0 of 800 on eight new combinations of the new formulas, and the older skills got worse
 (chains 84.6 to 65.3 %). The solutions were short, and the model picked up the habit of answering with one formula. That model is not released.
@@ -96,10 +109,11 @@ and chains come from the same generator as the training data. The seven new pair
 
 ## What I would try next
 
-A larger student. On real questions the untrained 4B and 8B models are far ahead of everything done to the 1.7B model, which suggests that knowledge and not
-practice is the bottleneck. Worked solutions that derive a result step by step, instead of naming the formula, would be the second thing to test.
+More ways of asking in training, reversed questions included, tested on wordings that training never shows. Then a larger student. On real questions the untrained 4B and 8B models are far ahead of everything done to the 1.7B model, which suggests that knowledge is a
+bottleneck as well. Worked solutions that derive a result step by step, instead of naming the formula, would be the third thing to test.
 
 Details, version 2: [real questions and combined problems](../reports/v2_stage1_baselines.md), [training on combinations](../reports/v2_stage2_composed.md),
-[code](../reports/v2_stage4_code.md), [exam syllabus](../reports/v2_stage5_syllabus.md), [release](../reports/v2_stage6_release.md). Version 1:
+[code](../reports/v2_stage4_code.md), [exam syllabus](../reports/v2_stage5_syllabus.md), [release](../reports/v2_stage6_release.md),
+[other question forms](../reports/v2_stage7_question_forms.md). Version 1:
 [final table](../reports/final_table.md), [distillation](../reports/stage2_distillation.md), [GRPO](../reports/stage3_grpo.md),
 [comparison](../reports/stage4_rl.md), [serving](../reports/stage5_serving.md).

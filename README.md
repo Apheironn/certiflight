@@ -22,9 +22,9 @@ The pipeline:
 
 ## Result
 
-A 1.7B model trained on one 16 GB gaming GPU solves 98.1 % of new problems of the trained types, and 67 to 85 % of problems that combine the
+A 1.7B model trained on one 16 GB GPU solves 98.1 % of new problems of the trained types, and 67 to 85 % of problems that combine the
 trained formulas in ways it has never seen, about three times as many as the untrained 8B model. On **real exam questions it did not improve**: it is worse there
-than version 1.
+than version 1. Part of its skill is **tied to the way the training questions are asked**: the same calculations reworded give 76 %, asked in reverse 62 %.
 
 | 1,000 generated problems per row | Qwen3-1.7B, untrained | Version 1 (text) | **Version 2 (code)** | Qwen3-8B, untrained (code) |
 |---|---|---|---|---|
@@ -39,6 +39,15 @@ than version 1.
 | Version 1 | 21.8 % |
 | **Version 2** | **15.0 %** |
 | Qwen3-4B / 8B, untrained | 38.8 / 48.1 % |
+
+| The 25 trained types, asked in other forms (500 problems) | Version 1 | **Version 2** | Qwen3-8B, untrained (code) |
+|---|---|---|---|
+| Phrased as in training | 73.4 % | **98.4 %** | 53.4 % |
+| With irrelevant values added | 67.2 % | **91.8 %** | 50.4 % |
+| Reworded | 64.8 % | **76.4 %** | 50.4 % |
+| Reversed: result given, an input asked | 56.4 % | **62.4 %** | 48.2 % |
+
+Training had three wordings per type. Details: [reports/v2_stage7_question_forms.md](reports/v2_stage7_question_forms.md).
 
 * **Version 1** (text): distillation from Qwen3-8B, then GRPO. The model does the arithmetic itself.
 * **Version 2** (code): GRPO also on combined problems, and the model writes a short Python program that computes the answer.
@@ -195,6 +204,7 @@ Version 2 (the model called V3b in these reports is the released one):
 3. [Trial](reports/v2_stage3_code_trial.md) and [full run](reports/v2_stage4_code.md) with code answers (V3b)
 4. [Teaching the exam syllabus](reports/v2_stage5_syllabus.md) (V5), which failed
 5. [The released model](reports/v2_stage6_release.md): exam result and what agreement is worth
+6. [The same calculations in other forms](reports/v2_stage7_question_forms.md): how far the model depends on the wording
 
 ## How it was made
 

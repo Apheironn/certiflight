@@ -43,6 +43,13 @@ combined and some atmosphere problems). Brackets: 95 % confidence interval.
 
 8B on the pairs and chains: first 500 problems.
 
+| The 25 trained types in other forms (500 problems each) | Certiflight-1.7B, text | **This model** | Qwen3-8B-FP8, code |
+|---|---|---|---|
+| Phrased as in training | 73.4 | **98.4** | 53.4 |
+| With irrelevant values added | 67.2 | **91.8** | 50.4 |
+| Reworded | 64.8 | **76.4** | 50.4 |
+| Reversed: result given, an input asked | 56.4 | **62.4** | 48.2 |
+
 | 133 real exam questions (GATE), mean of 8 samples | Accuracy |
 |---|---|
 | Qwen3-1.7B, text | 20.5 (15.2–26.0) |
@@ -82,7 +89,9 @@ State all values with units and name the unit you want. The repository also has 
 
 ## Known limits
 
-* **Formulas outside the 25 trained types are mostly missing.** This is why real exam questions fail. The model does not say so; it writes a program with a wrong formula.
+* **Its skill is partly tied to the wording of the training questions.** Training had three wordings per type and one direction. Reworded, the same calculations drop from 98 to 76 %,
+  asked in reverse to 62 %. Altitude from a given air density: 0 of 20.
+* **Formulas outside the 25 trained types are mostly missing.** This is one reason why real exam questions fail. The model does not say so; it writes a program with a wrong formula.
 * **It can be unanimous and wrong.** When 8 of 8 samples agree, the answer is right in 99 % of cases on trained types (933 of 938) and in 96 % on new pairs (540 of 560), but
   on three held-out types only in 12 of 315 cases. Agreement does not detect a problem outside its range.
 * **Combinations differ.** New pairs range from 1 % (propeller range from a drag polar) and 7 % (delta-v of a second burn) to 100 % (turn rate from Mach number). Of the

@@ -16,6 +16,7 @@ the best model on the generated problems; the later V5 model missed its goal (`v
 | Qwen3-8B-FP8, text | 48.1 (41.2-55.3) | -33.1 (-40.0 to -26.7) |
 
 * **Training on 25 problem types, however well it works on them, does not help on an exam that asks for other formulas.** Training covers the formulas of only 11 of the 133 questions.
+  Added on 27 December: this is only part of the reason. On those 11 the model has 39.8 %, and it depends on the wording of the question (`v2_stage7_question_forms.md`).
 * Against the untrained model in the same kind of answer (code) there is no significant difference. Every model measured both ways scores 4 to 9 points lower when it writes code
   for these questions, so the answer format probably explains part of the loss. This was not tested for version 2, which only answers in code.
 * 68 % of the answers are programs that run and give a wrong value, 15 % give no readable answer. No request failed.
