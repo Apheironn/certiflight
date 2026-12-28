@@ -53,6 +53,8 @@ Training had three wordings per type. Details: [reports/v2_stage7_question_forms
 * **Version 2** (code): GRPO also on combined problems, and the model writes a short Python program that computes the answer.
 * A further model was taught 128 new problem types from the exam syllabus. It learned those and nothing else (18.2 % on the exam), and is not released:
   [reports/v2_stage5_syllabus.md](reports/v2_stage5_syllabus.md).
+* Another one practised 680 other wordings and reversed questions. Reversed questions improved on the types it practised (60 to 87 %), other wordings only from 76 to 80 %. That missed the goal
+  fixed before the training, so it is not released either: [reports/v2_stage8_varied_practice.md](reports/v2_stage8_varied_practice.md).
 
 Greedy, at most 4,096 tokens; 8B on the combined problems: first 500. The project in a few pages, with what worked and what did not:
 [docs/WRITEUP.md](docs/WRITEUP.md).
@@ -205,6 +207,7 @@ Version 2 (the model called V3b in these reports is the released one):
 4. [Teaching the exam syllabus](reports/v2_stage5_syllabus.md) (V5), which failed
 5. [The released model](reports/v2_stage6_release.md): exam result and what agreement is worth
 6. [The same calculations in other forms](reports/v2_stage7_question_forms.md): how far the model depends on the wording
+7. [Practice with other wordings and reversed questions](reports/v2_stage8_varied_practice.md) (V6), which missed its goal
 
 ## How it was made
 

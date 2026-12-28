@@ -82,13 +82,18 @@ By a rule written before the runs, the model is tied to our wording and to our d
 with new numbers) and nothing else: 18.2 % on the exam, 0 of 800 on eight new combinations of the new formulas, and the older skills got worse
 (chains 84.6 to 65.3 %). The solutions were short, and the model picked up the habit of answering with one formula. That model is not released.
 
+**Then I tried the obvious remedy for the wording**: practice on 680 new wordings, all written by the 8B model, and on reversed questions for 15 of the 25 types. Reversed questions of the practised types
+rose from 60.0 to 86.7 %, those of the other ten only from 66.0 to 72.5 %, and reworded questions from 76.4 to 80.4 %, far from the 98.6 % in the old wording. No older skill suffered, but
+the goal fixed before the training was missed, so version 2 stays as it is. Practice moves the limit to the forms that were practised; it does not remove it.
+
 **Teaching the model to say "not enough information" failed as well.** It refused complete questions of certain types and still answered most of the incomplete ones.
 
 ## Things that mattered in practice
 
 * **Read the outputs.** The first baseline said 2.5 %. The model was better than that: the prompt showed a placeholder
   that it copied literally, and the parser read the wrong line. Every such bug was found by reading answers.
-* **Fix the rule before the run.** Each training had a written success criterion. That is why the last one is reported here as a failure and not by its 98.6 %.
+* **Fix the rule before the run.** Each training had a written success criterion. That is why the exam syllabus is reported here as a failure and not by its 98.6 %, and the varied practice as one although
+  no test set got significantly worse.
 * **Use enough test problems.** With 200 problems, GRPO and distillation looked equal. With 1,000, GRPO was clearly
   ahead. Even greedy decoding changed by up to 4 points when the same 200 problems were run again.
 * **Check the limits of the test.** A limit of 1,536 tokens cut off long answers. Measured again with more room, one number of version 1 rose from
@@ -109,11 +114,11 @@ and chains come from the same generator as the training data. The seven new pair
 
 ## What I would try next
 
-More ways of asking in training, reversed questions included, tested on wordings that training never shows. Then a larger student. On real questions the untrained 4B and 8B models are far ahead of everything done to the 1.7B model, which suggests that knowledge is a
-bottleneck as well. Worked solutions that derive a result step by step, instead of naming the formula, would be the third thing to test.
+A larger student. More ways of asking in training have been tried and helped little at this size. On real questions the untrained 4B and 8B models are far ahead of everything done to the 1.7B model, which suggests that knowledge is a
+bottleneck as well. Worked solutions that derive a result step by step, instead of naming the formula, would be the second thing to test.
 
 Details, version 2: [real questions and combined problems](../reports/v2_stage1_baselines.md), [training on combinations](../reports/v2_stage2_composed.md),
 [code](../reports/v2_stage4_code.md), [exam syllabus](../reports/v2_stage5_syllabus.md), [release](../reports/v2_stage6_release.md),
-[other question forms](../reports/v2_stage7_question_forms.md). Version 1:
+[other question forms](../reports/v2_stage7_question_forms.md), [varied practice](../reports/v2_stage8_varied_practice.md). Version 1:
 [final table](../reports/final_table.md), [distillation](../reports/stage2_distillation.md), [GRPO](../reports/stage3_grpo.md),
 [comparison](../reports/stage4_rl.md), [serving](../reports/stage5_serving.md).
