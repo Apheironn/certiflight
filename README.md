@@ -55,6 +55,8 @@ Training had three wordings per type. Details: [reports/v2_stage7_question_forms
   [reports/v2_stage5_syllabus.md](reports/v2_stage5_syllabus.md).
 * Another one practised 680 other wordings and reversed questions. Reversed questions improved on the types it practised (60 to 87 %), other wordings only from 76 to 80 %. That missed the goal
   fixed before the training, so it is not released either: [reports/v2_stage8_varied_practice.md](reports/v2_stage8_varied_practice.md).
+* A last one practised reading formula handbook pages placed in the prompt. On 40 problem types it never practised it rose from 35 to 53 % with the right pages. Without pages it lost 10 points on the 4 held-out
+  problem types of the first table, and 5 was the limit fixed before. So it is not released and was not tried on the exam: [reports/v2_stage10_reading_practice.md](reports/v2_stage10_reading_practice.md).
 
 Greedy, at most 4,096 tokens; 8B on the combined problems: first 500. The project in a few pages, with what worked and what did not:
 [docs/WRITEUP.md](docs/WRITEUP.md).
@@ -208,6 +210,7 @@ Version 2 (the model called V3b in these reports is the released one):
 5. [The released model](reports/v2_stage6_release.md): exam result and what agreement is worth
 6. [The same calculations in other forms](reports/v2_stage7_question_forms.md): how far the model depends on the wording
 7. [Practice with other wordings and reversed questions](reports/v2_stage8_varied_practice.md) (V6), which missed its goal
+8. A formula handbook in the prompt (H1): [without training](reports/v2_stage9_handbook.md) and [with practice in reading it](reports/v2_stage10_reading_practice.md), both of which missed their goal
 
 ## How it was made
 
