@@ -55,8 +55,11 @@ Training had three wordings per type. Details: [reports/v2_stage7_question_forms
   [reports/v2_stage5_syllabus.md](reports/v2_stage5_syllabus.md).
 * Another one practised 680 other wordings and reversed questions. Reversed questions improved on the types it practised (60 to 87 %), other wordings only from 76 to 80 %. That missed the goal
   fixed before the training, so it is not released either: [reports/v2_stage8_varied_practice.md](reports/v2_stage8_varied_practice.md).
-* A last one practised reading formula handbook pages placed in the prompt. On 40 problem types it never practised it rose from 35 to 53 % with the right pages. Without pages it lost 10 points on the 4 held-out
+* Another one practised reading formula handbook pages placed in the prompt. On 40 problem types it never practised it rose from 35 to 53 % with the right pages. Without pages it lost 10 points on the 4 held-out
   problem types of the first table, and 5 was the limit fixed before. So it is not released and was not tried on the exam: [reports/v2_stage10_reading_practice.md](reports/v2_stage10_reading_practice.md).
+* Last, the untrained 1.7B was trained twice with its thinking mode on, on broad real questions. The first run failed. The second, which got through 408 questions in 8 hours, gave no gain on 1,155 aerospace, mechanics and thermal engineering questions of
+  [SuperGPQA](https://huggingface.co/datasets/m-a-p/SuperGPQA): 28.3 % against 28.7 % untrained. Switching the thinking mode on, which is the work of Qwen, brings 10 points (18.4 to 28.7 %). Version 2 has 3.6 % there: it mostly
+  writes a number where a letter is asked, and about 8 to 9 % if the nearest option is counted. It is a specialist for its own kinds of problems: [reports/v3_stage2_exam.md](reports/v3_stage2_exam.md).
 
 Greedy, at most 4,096 tokens; 8B on the combined problems: first 500. The project in a few pages, with what worked and what did not:
 [docs/WRITEUP.md](docs/WRITEUP.md).
@@ -211,6 +214,11 @@ Version 2 (the model called V3b in these reports is the released one):
 6. [The same calculations in other forms](reports/v2_stage7_question_forms.md): how far the model depends on the wording
 7. [Practice with other wordings and reversed questions](reports/v2_stage8_varied_practice.md) (V6), which missed its goal
 8. A formula handbook in the prompt (H1): [without training](reports/v2_stage9_handbook.md) and [with practice in reading it](reports/v2_stage10_reading_practice.md), both of which missed their goal
+
+Afterwards, thinking mode and broad real questions, not released:
+
+1. [First training](reports/v3_stage1_thinking.md), which failed
+2. [Second training and the exam](reports/v3_stage2_exam.md): no gain over the untrained model
 
 ## How it was made
 
